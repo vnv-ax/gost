@@ -110,8 +110,10 @@
       const s = d.state, first = (s.blocks.find(b => (b.text || "").trim()) || {}).text || "";
       return `<button class="doc${d.id === db.current ? " on" : ""}" data-doc="${d.id}"><span class="t">${esc(M.docName(s))}</span>
         <span class="m"><span>${esc(M.KIND_SHORT[s.kind] || "Документ")}</span><span>${esc(M.formatDate(s.date, "digits"))}</span><span>${esc(first.slice(0, 40))}</span></span>
-        <span class="x" data-del="${d.id}" title="Удалить" role="button">${I.x}</span></button>`;
+        <span class="x" data-del="${d.id}" aria-label="Удалить документ" role="button">${I.x}</span></button>`;
     }).join("") || `<div class="docs-empty">Ничего не найдено</div>`;
+    const count = $("#docCount"); if (count) count.textContent = String(list.length).padStart(2, "0");
+    const crumb = $("#crumbTitle"); if (crumb) crumb.textContent = M.KINDS.find(k => k[0] === st?.kind)?.[1] || "Документ";
   }
   function openDoc(id) {
     persist(true);
@@ -192,14 +194,14 @@
     let a = pop.anchor && document.body.contains(pop.anchor) ? pop.anchor : $(`.pg [data-zone="${pop.key}"]`);
     const w = p.offsetWidth || 380, h = p.offsetHeight || 400, vw = innerWidth, vh = innerHeight;
     let x, y;
-    if (pop.kind === "fmt" || pop.kind === "chk" || pop.kind === "add" || !a) { x = vw - w - 16; y = 58; }
+    if (pop.kind === "fmt" || pop.kind === "chk" || pop.kind === "add" || !a) { x = vw - w - 16; y = 78; }
     else {
       const r = a.getBoundingClientRect();
       const pg = a.closest(".pg")?.getBoundingClientRect() || r;
       x = pg.right + 14; if (x + w > vw - 12) x = pg.left - w - 14; if (x < 12) x = Math.max(12, vw - w - 16);
       y = r.top - 8;
     }
-    y = Math.max(54, Math.min(y, vh - h - 12));
+    y = Math.max(76, Math.min(y, vh - h - 12));
     p.style.left = `${Math.round(x)}px`; p.style.top = `${Math.round(y)}px`; p.style.right = "auto"; p.style.bottom = "auto";
   }
   window.addEventListener("resize", () => { applyZoom(); placePop(); });
@@ -215,7 +217,7 @@
     ? `<textarea class="in" rows="${o.rows || 2}" data-list="${list}" data-id="${id}" data-k="${k}" placeholder="${esc(o.ph || "")}">${esc(v ?? "")}</textarea>`
     : `<input class="in" type="${o.type || "text"}" data-list="${list}" data-id="${id}" data-k="${k}" value="${esc(v ?? "")}" placeholder="${esc(o.ph || "")}">`;
   const LTG = (list, id, k, v, l, hint = "") => `<label class="tg"><span class="sw"><input type="checkbox" data-list="${list}" data-id="${id}" data-k="${k}"${v ? " checked" : ""}><i></i></span><span>${l}${hint ? `<i>${hint}</i>` : ""}</span></label>`;
-  const itemHead = (list, id, label) => `<div class="item-h"><b>${esc(label)}</b><button class="mini" data-move="${list}:${id}:-1" title="Выше">${I.up}</button><button class="mini" data-move="${list}:${id}:1" title="Ниже">${I.down}</button><button class="mini d" data-del-item="${list}:${id}" title="Удалить">${I.x}</button></div>`;
+  const itemHead = (list, id, label) => `<div class="item-h"><b>${esc(label)}</b><button class="mini" data-move="${list}:${id}:-1" aria-label="Выше">${I.up}</button><button class="mini" data-move="${list}:${id}:1" aria-label="Ниже">${I.down}</button><button class="mini d" data-del-item="${list}:${id}" aria-label="Удалить">${I.x}</button></div>`;
   const stampForm = k => {
     const c = st[k];
     const words = k === "approval" ? ["УТВЕРЖДЕНО", "УТВЕРЖДЕН", "УТВЕРЖДЕНА", "УТВЕРЖДЕНЫ"] : ["СОГЛАСОВАНО", "СОГЛАСОВАН", "СОГЛАСОВАНА", "СОГЛАСОВАНЫ"];
@@ -385,7 +387,7 @@
     else if (pop.kind === "text") { h = "Текст документа"; b = textHTML(); }
     const keep = pop.kind === "text" ? ($("#txt")?.value) : null;
     const scroll = $(".pop-b", p)?.scrollTop || 0;
-    p.innerHTML = `<div class="pop-h"><h3>${h}</h3>${pop.kind === "text" ? `<button class="btn sm" data-act="recognize" title="Найти в тексте реквизиты и разложить по местам">Распознать реквизиты</button>` : ""}<button class="mini" data-close aria-label="Закрыть">${I.x}</button></div><div class="pop-b">${b}</div>${f ? `<div class="pop-f">${f}</div>` : ""}`;
+    p.innerHTML = `<div class="pop-h"><h3>${h}</h3>${pop.kind === "text" ? `<button class="btn sm" data-act="recognize">Распознать реквизиты</button>` : ""}<button class="mini" data-close aria-label="Закрыть">${I.x}</button></div><div class="pop-b">${b}</div>${f ? `<div class="pop-f">${f}</div>` : ""}`;
     if (keep != null && $("#txt")) $("#txt").value = keep;
     const nb = $(".pop-b", p); if (nb) nb.scrollTop = scroll;
   }
@@ -554,7 +556,7 @@
     const toggle = (kind, btn) => () => { if (pop.open && pop.kind === kind) closePop(); else openPop(kind, "", $(btn)); };
     $("#btnAdd").onclick = toggle("add", "#btnAdd"); $("#btnFmt").onclick = toggle("fmt", "#btnFmt"); $("#btnChk").onclick = toggle("chk", "#btnChk");
     $("#btnDocx").onclick = exportDocx; $("#btnPrint").onclick = doPrint;
-    $("#btnTheme").onclick = () => { const cur = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light"); db.theme = cur === "dark" ? "light" : "dark"; applyTheme(); persist(); };
+    $("#btnTheme").onclick = () => { const cur = document.documentElement.dataset.theme || "light"; db.theme = cur === "dark" ? "light" : "dark"; applyTheme(); persist(); };
     $("#btnHelp").onclick = showHelp;
     $("#btnExport").onclick = exportJson;
     $("#btnImport").onclick = () => { const i = $("#fileJson"); i.value = ""; i.onchange = () => importJson(i.files?.[0]); i.click(); };
@@ -588,34 +590,6 @@
     addEventListener("beforeunload", () => persist(true));
     if (window.ResizeObserver) new ResizeObserver(() => { if (zoomMode === "fit") applyZoom(); }).observe(stage());
     document.fonts?.ready?.then(() => render(true));
-
-    /* ——— кастомные тултипы ——— */
-    const tipEl = document.createElement("div");
-    tipEl.className = "tooltip";
-    document.body.appendChild(tipEl);
-    let tipTarget = null, tipTimer = 0;
-    function showTip(el) {
-      const text = el.dataset.tooltip; if (!text) return;
-      tipTarget = el; tipEl.textContent = text; tipEl.classList.add("show");
-      const r = el.getBoundingClientRect(), tw = tipEl.offsetWidth, th = tipEl.offsetHeight;
-      let x = r.left + r.width / 2 - tw / 2;
-      let y = r.top - th - 10;
-      if (x < 8) x = 8; if (x + tw > innerWidth - 8) x = innerWidth - tw - 8;
-      if (y < 8) y = r.bottom + 10;
-      tipEl.style.left = x + "px"; tipEl.style.top = y + "px";
-    }
-    function hideTip() { tipEl.classList.remove("show"); tipTarget = null; }
-    document.addEventListener("mouseover", e => {
-      const el = e.target.closest("[data-tooltip]");
-      if (el) { clearTimeout(tipTimer); tipTimer = setTimeout(() => showTip(el), 300); }
-    });
-    document.addEventListener("mouseout", e => {
-      const el = e.target.closest("[data-tooltip]");
-      if (el === tipTarget) { clearTimeout(tipTimer); hideTip(); }
-    });
-    document.addEventListener("click", () => hideTip());
-    window.addEventListener("scroll", hideTip, { passive: true });
-    window.addEventListener("resize", hideTip);
   }
 
   function updateChk() {
@@ -656,13 +630,15 @@
   }
   function showHelp() {
     const p = popEl(); pop.open = true; pop.kind = "help"; p.hidden = false;
-    p.innerHTML = `<div class="pop-h"><h3>ГОСТРУКТОР</h3><button class="mini" data-close>${I.x}</button></div><div class="pop-b" style="padding:12px 16px 16px;font-size:13px;line-height:1.55">
-      <p style="margin-top:0"><b>Как пользоваться.</b> Вставьте текст (Ctrl+V) — реквизиты распознаются и встают на свои места. Любое поле листа можно нажать: откроется список реквизитов этой зоны по ГОСТ Р 7.0.97-2025.</p>
-      <p>Пустые пунктирные поля — места реквизитов, которые ещё не заполнены. Они не попадут ни в Word, ни в PDF.</p>
-      <p><b>Горячие клавиши.</b> Ctrl+V — вставить текст · Ctrl+E — Word · Ctrl+P — PDF · Ctrl+Z — отмена · Esc — закрыть панель.</p>
-      <p class="note">Всё работает в браузере. Документы хранятся только на этом устройстве (localStorage); ничего не отправляется на сервер. Стандарт — ГОСТ Р 7.0.97-2025; программа помогает с оформлением, но не заменяет внутренние правила вашей организации (ЛНА).</p>
-      <p class="note" style="margin-top:16px;color:var(--mute);font-size:12px">Бесплатно. Безопасно. Безупречно. Сказать спасибо @vnvax</p></div>`;
-    p.classList.remove("drawer"); p.style.left = "auto"; p.style.right = "16px"; p.style.top = "58px"; p.style.bottom = "auto";
+    p.innerHTML = `<div class="pop-h"><h3>ГОСТРУКТОР</h3><button class="mini" data-close aria-label="Закрыть">${I.x}</button></div>
+      <div class="pop-b"><div class="help-body">
+        <p><b>Как пользоваться.</b> Вставьте текст — реквизиты распознаются и встают на свои места. Любое поле листа можно нажать: откроется список реквизитов этой зоны по ГОСТ Р 7.0.97-2025.</p>
+        <p><b>Пустые поля.</b> Пунктирные заготовки показывают, что ещё не заполнено. В Word и PDF они не попадут.</p>
+        <p><b>Клавиши.</b> Ctrl+V — вставить · Ctrl+E — Word · Ctrl+P — PDF · Ctrl+Z — отмена · Esc — закрыть панель.</p>
+        <p class="note">Всё работает в браузере. Документы остаются на этом устройстве. Программа помогает с оформлением, но не заменяет внутренние правила вашей организации.</p>
+        <p class="note">Бесплатно. Безопасно. Безупречно. Сказать спасибо @vnvax</p>
+      </div></div>`;
+    p.classList.remove("drawer"); p.style.left = "auto"; p.style.right = "16px"; p.style.top = "76px"; p.style.bottom = "auto";
   }
 
   init();

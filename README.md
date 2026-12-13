@@ -42,7 +42,7 @@ js/preview.js       постраничная вёрстка в миллимет�
 js/docx.js          выгрузка в .docx
 js/app.js           интерфейс
 lib/docx/           библиотека docx (MIT)
-fonts/              Golos Text, Liberation Serif (OFL)
+fonts/              Golos Text, Playfair Display, Roboto Condensed, Liberation Serif (OFL/Apache)
 tests/              проверки на Node: `node tests/smart.test.js`, `node tests/docx.test.js`
 ```
 
